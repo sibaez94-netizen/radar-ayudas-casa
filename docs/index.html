@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar de Ayudas · Jacarilla</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ayudas">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f4f6f8">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7490'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e7490'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Radar%20de%20Ayudas%22%2C%22short_name%22%3A%22Ayudas%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f4f6f8%22%2C%22theme_color%22%3A%22%230e7490%22%2C%22lang%22%3A%22es%22%7D">
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --txt:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0e7490; --accent-soft:#ecfeff;
+          --green:#15803d; --green-soft:#f0fdf4; --amber:#b45309; --amber-soft:#fffbeb; --purple:#6d28d9; --purple-soft:#f5f3ff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); line-height:1.45; }
+  .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 48px; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  .eyebrow { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  h1 { font-size:26px; margin-top:4px; }
+  .sub { font-size:13px; color:var(--muted); margin-top:4px; max-width:760px; }
+  .updated { font-size:12px; color:var(--muted); text-align:right; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi b { display:block; font-size:26px; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .warn { background:var(--amber-soft); border:1px solid #fcd34d; color:#92400e; border-radius:10px; padding:10px 14px; font-size:13px; margin-bottom:12px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .pill { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; color:var(--txt); }
+  .pill.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .search { flex:1; min-width:200px; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+  .card.abierta { border-left:4px solid var(--green); }
+  .card.proxima { border-left:4px solid #ca8a04; }
+  .card.sin_fecha { border-left:4px solid #94a3b8; }
+  .tag { font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); letter-spacing:.03em; }
+  .state { display:inline-block; font-size:11.5px; font-weight:800; padding:2px 9px; border-radius:999px; }
+  .state.abierta { background:var(--green-soft); color:var(--green); }
+  .state.proxima { background:#fefce8; color:#a16207; }
+  .state.sin_fecha { background:#f8fafc; color:#475569; }
+  .title { font-size:15px; font-weight:800; color:var(--txt); text-decoration:none; }
+  .title:hover { text-decoration:underline; }
+  .kv { font-size:12.5px; color:#334155; display:grid; grid-template-columns:auto 1fr; gap:3px 10px; }
+  .kv dt { color:var(--muted); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:11.5px; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:2px 8px; font-weight:700; }
+  .chip.auto { background:#f1f5f9; color:#334155; }
+  .chip.warn { background:var(--amber-soft); color:var(--amber); }
+  .links a { font-size:12px; color:var(--accent); margin-right:10px; text-decoration:none; }
+  .links a:hover { text-decoration:underline; }
+  .new { background:#dcfce7; color:#166534; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; margin-left:6px; }
+  .soon { color:var(--amber); font-weight:800; }
+  h2.sec { font-size:18px; margin:30px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  .fiscal { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr)); gap:14px; }
+  .fcard { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--purple); border-radius:14px; padding:14px 16px; }
+  .fcard h3 { font-size:15px; margin-bottom:2px; }
+  .fcard .amount { display:inline-block; background:var(--purple-soft); color:var(--purple); font-weight:800; font-size:13px; padding:3px 10px; border-radius:999px; margin:6px 0; }
+  .fcard ul { margin:6px 0 0 18px; font-size:12.5px; color:#334155; }
+  .fcard li { margin-bottom:3px; }
+  .fcard .lbl { font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-top:8px; display:block; }
+  .fcard .mine { background:#f8fafc; border-radius:8px; padding:8px 10px; font-size:12.5px; margin-top:8px; }
+  .legal { font-size:11.5px; color:var(--muted); margin-top:8px; font-style:italic; }
+  details { margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  summary { cursor:pointer; font-weight:700; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:10px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; }
+  .empty { grid-column:1/-1; text-align:center; padding:36px; color:var(--muted); background:var(--card); border:1px dashed var(--line); border-radius:14px; }
+  footer { margin-top:24px; font-size:12px; color:var(--muted); }
+  .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px; }
+  * { -webkit-tap-highlight-color:transparent; }
+  button, .pill { touch-action:manipulation; }
+  @media (max-width:640px) {
+    .wrap { padding:calc(14px + env(safe-area-inset-top)) 12px calc(36px + env(safe-area-inset-bottom)); }
+    h1 { font-size:21px; }
+    .updated { text-align:left; }
+    .kpis { grid-template-columns:repeat(2,1fr); gap:8px; }
+    .kpi { padding:10px 12px; }
+    .kpi b { font-size:22px; }
+    .pill { padding:8px 12px; font-size:13px; }
+    .search { min-width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Radar de ayudas · Jacarilla (Alicante)</div>
+      <h1>Todo lo que puedes pedir con tu perfil</h1>
+      <p class="sub" id="sub">Cada mañana se revisan todas las convocatorias de la Base de Datos Nacional de Subvenciones que admiten particulares con impacto en España, la Comunitat Valenciana o Alicante, y se quedan las de tu ámbito y tus temas.</p>
+    </div>
+    <div class="updated">Última revisión<br><b id="updated">–</b></div>
+  </header>
+
+  <div id="warnings"></div>
+  <section class="kpis">
+    <div class="kpi"><b id="k-abiertas">0</b><span>Abiertas ahora</span></div>
+    <div class="kpi"><b id="k-proximas">0</b><span>Abren próximamente</span></div>
+    <div class="kpi"><b id="k-sinfecha">0</b><span>Plazo por confirmar</span></div>
+    <div class="kpi"><b id="k-auto">0</b><span>Si fueras autónomo</span></div>
+    <div class="kpi"><b id="k-revisadas">0</b><span>Convocatorias revisadas</span></div>
+  </section>
+
+  <div class="bar" id="filters">
+    <button class="pill on" data-f="todas">Todas</button>
+    <button class="pill" data-f="abierta">Abiertas</button>
+    <button class="pill" data-f="proxima">Próximas</button>
+    <button class="pill" data-f="sin_fecha">Plazo por confirmar</button>
+    <input class="search" id="q" type="search" placeholder="Buscar: baterías, IVACE, fachada, DANA…">
+  </div>
+  <div class="bar" id="cats"></div>
+  <main class="grid" id="grid"></main>
+
+  <section id="auto-sec" style="display:none;">
+    <h2 class="sec">💼 Si te dieras de alta como autónomo</h2>
+    <p class="sub" style="margin-bottom:12px;">Estas no las puedes pedir ahora mismo porque van dirigidas a quien desarrolla una actividad económica. Se muestran por si en algún momento te compensa darte de alta.</p>
+    <div class="grid" id="auto-grid"></div>
+  </section>
+
+  <section id="fiscal-sec">
+    <h2 class="sec">💰 Desgravaciones y bonificaciones permanentes</h2>
+    <p class="sub" style="margin-bottom:12px;" id="fiscal-nota"></p>
+    <div class="fiscal" id="fiscal-grid"></div>
+  </section>
+
+  <details>
+    <summary>Convocatorias de tus temas que se han descartado y por qué (<span id="n-desc">0</span>)</summary>
+    <div class="tbl-wrap"><table><thead><tr><th>Convocatoria</th><th>Organismo</th><th>Motivo</th></tr></thead><tbody id="desc"></tbody></table></div>
+  </details>
+
+  <footer>
+    Fuente: <a href="https://www.infosubvenciones.es" target="_blank" rel="noopener">Base de Datos Nacional de Subvenciones</a>.
+    La información es orientativa: antes de solicitar, lee las bases (requisitos, gastos subvencionables y si la obra puede empezar antes de pedir la ayuda).
+  </footer>
+</div>
+<script src="data/ayudas.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const eur = v => v ? new Intl.NumberFormat('es-ES', {maximumFractionDigits:0}).format(v) + ' €' : 'no indicado';
+  const ESTADO = {abierta:'Abierta', proxima:'Próximamente', sin_fecha:'Plazo por confirmar', cerrada:'Cerrada'};
+  let DATA = window.__AYUDAS_DATA__ || {relevantes:[], autonomo:[], descartadas:[], stats:{}, meta:{}};
+  let filtro = 'todas', cat = 'TODAS', q = '';
+
+  function card(a) {
+    const isNew = a.first_seen_at && (Date.now() - new Date(a.first_seen_at)) < 36 * 3600 * 1000;
+    const soon = a.estado === 'abierta' && a.dias_para_cierre != null && a.dias_para_cierre <= 10;
+    const docs = (a.documentos || []).slice(0, 3).map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">📄 ${esc(d.titulo)}</a>`).join('');
+    const chips = (a.categorias || []).map(c => `<span class="chip">${esc(c)}</span>`).join('')
+      + (a.requiere_autonomo ? '<span class="chip auto">Requiere ser autónomo</span>' : '')
+      + (a.avisos || []).map(w => `<span class="chip warn">${esc(w)}</span>`).join('');
+    return `<article class="card ${esc(a.estado)}">
+      <div class="tag">${esc(a.ambito)}${isNew ? '<span class="new">NUEVA</span>' : ''}</div>
+      <a class="title" href="${esc(a.ficha_url)}" target="_blank" rel="noopener">${esc(a.icono || '')} ${esc(a.titulo)}</a>
+      <div><span class="state ${esc(a.estado)}">${ESTADO[a.estado] || a.estado}</span> <span class="${soon ? 'soon' : ''}" style="font-size:12.5px;">${esc(a.plazo)}${soon ? ` · ¡quedan ${a.dias_para_cierre} días!` : ''}</span></div>
+      <dl class="kv">
+        <dt>Organismo</dt><dd>${esc(a.organismo)}</dd>
+        <dt>Presupuesto</dt><dd>${eur(a.presupuesto_eur)}</dd>
+        <dt>Beneficiarios</dt><dd>${esc((a.beneficiarios || []).join(' · ') || 'no especificado')}</dd>
+        <dt>Código BDNS</dt><dd>${esc(a.id)}${a.mrr ? ' · Fondos europeos (MRR)' : ''}</dd>
+      </dl>
+      <div class="chips">${chips}</div>
+      <div class="links"><a href="${esc(a.ficha_url)}" target="_blank" rel="noopener">🔎 Ficha oficial</a>${a.bases_url ? `<a href="${esc(a.bases_url)}" target="_blank" rel="noopener">📜 Bases</a>` : ''}${a.sede_url ? `<a href="${esc(a.sede_url)}" target="_blank" rel="noopener">🏛️ Sede</a>` : ''}${docs}</div>
+    </article>`;
+  }
+
+  const pasa = a => (filtro === 'todas' || a.estado === filtro)
+    && (cat === 'TODAS' || (a.categorias || []).includes(cat))
+    && (!q || `${a.titulo} ${a.organismo} ${(a.categorias||[]).join(' ')}`.toLowerCase().includes(q));
+
+  function render() {
+    const items = (DATA.relevantes || []).filter(pasa);
+    $('grid').innerHTML = items.map(card).join('') || `<div class="empty">No hay ayudas en esta categoría ahora mismo. El radar lo vuelve a revisar cada mañana.</div>`;
+    const auto = (DATA.autonomo || []).filter(pasa);
+    $('auto-sec').style.display = auto.length ? 'block' : 'none';
+    $('auto-grid').innerHTML = auto.map(card).join('');
+  }
+
+  function fiscalCard(f) {
+    const li = arr => (arr || []).map(x => `<li>${esc(x)}</li>`).join('');
+    return `<article class="fcard">
+      <h3>${esc(f.titulo)}</h3>
+      <div class="tag">${esc(f.organismo)}</div>
+      <span class="amount">${esc(f.cuanto)}</span>
+      <ul>${li(f.detalle)}</ul>
+      <span class="lbl">Plazo</span><div style="font-size:12.5px;">${esc(f.plazo)}</div>
+      <span class="lbl">Qué hace falta</span><ul>${li(f.requisitos)}</ul>
+      ${f.para_ti ? `<div class="mine">👉 ${esc(f.para_ti)}</div>` : ''}
+      <div class="legal">${esc(f.base_legal)}</div>
+      ${f.enlace ? `<div class="links" style="margin-top:6px;"><a href="${esc(f.enlace)}" target="_blank" rel="noopener">🔗 Trámite oficial</a></div>` : ''}
+    </article>`;
+  }
+
+  function init() {
+    const st = DATA.stats || {}, meta = DATA.meta || {};
+    $('updated').textContent = DATA.updated_at ? new Date(DATA.updated_at).toLocaleString('es-ES') : '–';
+    $('k-abiertas').textContent = st.abiertas || 0;
+    $('k-proximas').textContent = st.proximas || 0;
+    $('k-sinfecha').textContent = st.sin_fecha || 0;
+    $('k-auto').textContent = st.autonomo || 0;
+    $('k-revisadas').textContent = (meta.barrido || {}).revisadas || st.revisadas || 0;
+    $('warnings').innerHTML = (meta.errores || []).map(e => `<div class="warn">⚠️ ${esc(e)}</div>`).join('');
+
+    const cats = meta.categorias || {};
+    const counts = st.por_categoria || {};
+    $('cats').innerHTML = `<button class="pill on" data-c="TODAS">Todos los temas</button>` +
+      Object.keys(cats).filter(c => counts[c]).map(c => `<button class="pill" data-c="${esc(c)}">${esc(cats[c])} ${esc(c)} (${counts[c]})</button>`).join('');
+
+    const fis = meta.desgravaciones || {};
+    $('fiscal-nota').textContent = fis._nota || '';
+    $('fiscal-grid').innerHTML = (fis.fichas || []).map(fiscalCard).join('');
+    $('fiscal-sec').style.display = (fis.fichas || []).length ? 'block' : 'none';
+
+    const desc = DATA.descartadas || [];
+    $('n-desc').textContent = desc.length;
+    $('desc').innerHTML = desc.map(a => `<tr><td><a href="${esc(a.ficha_url)}" target="_blank" rel="noopener">${esc((a.titulo||'').slice(0, 140))}</a></td><td>${esc(a.organismo)}</td><td>${esc(a.descarte || '')}</td></tr>`).join('');
+    render();
+  }
+
+  $('filters').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    filtro = b.dataset.f;
+    $('filters').querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p === b));
+    render();
+  });
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    cat = b.dataset.c;
+    $('cats').querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p === b));
+    render();
+  });
+  $('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
+
+  fetch('data/ayudas.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j) DATA = j; init(); }).catch(() => init());
+})();
+</script>
+</body>
+</html>
