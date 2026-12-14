@@ -86,6 +86,17 @@
     "Es un premio o concurso, no una subvención a fondo perdido": ["premio", "premios", "concurso", "certamen", "galardon"],
     "Parece de ámbito industrial o empresarial": ["industrial", "industria", "pyme", "empresarial", "emprendimiento", "internacionalizacion", "exportacion"]
   },
+  "empleo": {
+    "_nota": "Convocatorias de empleo público (oposiciones, concursos-oposición y bolsas). Se guardan TODAS las de la Comunitat Valenciana y el Estado y se filtran en el panel. Por correo solo llegan las de 'correo.ambitos' y las afines a tu perfil (ciencias, laboratorio, investigación...).",
+    "activo": true,
+    "fuentes": ["BOE", "DOGV", "BOP Alicante", "BOP Castellón"],
+    "dias_atras": 40,
+    "ventana_panel_dias": 120,
+    "delay_s": 0.35,
+    "max_textos_por_ejecucion": 900,
+    "aviso_cierre_dias": [7, 2],
+    "correo": { "ambitos": ["Vega Baja", "Diputación de Alicante"], "afines": true }
+  },
   "umbral_relevancia": 45,
   "aviso_cierre_dias": [10, 3],
   "email": {

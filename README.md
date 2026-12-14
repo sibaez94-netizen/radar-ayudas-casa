@@ -2,7 +2,7 @@
 
 Agente que revisa cada mañana **todas** las convocatorias de la Base de Datos Nacional de
 Subvenciones (BDNS) que pueden pedir los particulares, se queda con las de tu ámbito y tus
-temas, y te manda un correo con las nuevas y las que están a punto de cerrar. El panel vive
+temas, revisa también las **oposiciones y bolsas de empleo público** del BOE, el DOGV y los BOP de Alicante y Castellón, y te manda un correo con las nuevas y las que están a punto de cerrar. El panel vive
 en GitHub Pages.
 
 ## Qué busca
@@ -51,6 +51,43 @@ Las fichas se cachean: una convocatoria ya analizada no se vuelve a descargar ha
 
 Las palabras se buscan con límite de palabra, así que «concurso» no cuenta como «curso» ni
 «jaula» como «aula».
+
+## Empleo público (oposiciones y bolsas)
+
+Además de las ayudas, cada mañana revisa los boletines oficiales y saca las convocatorias de empleo público.
+Se ven en la pestaña **🏛️ Empleo público** del panel (`docs/index.html#empleo`).
+
+| Fuente | Cómo se lee | Qué trae |
+|---|---|---|
+| BOE, sección II.B | API de datos abiertos (`/datosabiertos/api/boe/sumario/AAAAMMDD`) + XML de cada anuncio | Estado, Generalitat y extractos de ayuntamientos de la CV (el extracto del BOE es el que abre el plazo) |
+| DOGV, sección II | API del portal (`/dogv-portal/dogv/{número}` y `/disposicion/{id}`) | Generalitat, universidades valencianas, ayuntamientos, mancomunidades, consorcios |
+| BOP de Alicante | Servicio JSON de la sede de la Diputación + PDF de cada edicto | Diputación y sus organismos, ayuntamientos de la provincia (bolsas incluidas) |
+| BOP de Castellón | Portada del boletín del día | Ayuntamientos de Castellón |
+
+El BOP de Valencia no se lee todavía (su portal no tiene una API usable). Sus convocatorias sí se ven
+porque también salen en el DOGV y el BOE; lo que se puede escapar son las bolsas temporales que solo publica el BOP.
+
+De cada anuncio se queda solo con las **convocatorias**: descarta listas de admitidos, tribunales,
+nombramientos, ofertas de empleo, correcciones, y también subvenciones o presupuestos que se cuelan en el BOP.
+Para cada una saca:
+
+- **Tipo**: oposición, concurso-oposición, bolsa de trabajo, plaza docente o de investigación, concurso de
+  méritos. Los procesos internos (libre designación, comisión de servicios, concurso de traslados,
+  promoción interna) se marcan como «solo para personal ya funcionario» y se ocultan por defecto.
+- **Grupo** (A1, A2, C1, C2, AP) y **titulación**, si el anuncio la indica; si no, la del grupo.
+- **Plazo**: casi nunca viene como fecha. Se calcula con la regla del anuncio («veinte días hábiles desde
+  el día siguiente a la publicación en el BOE») y el calendario de festivos nacionales y valencianos.
+  Por eso sale como *estimado*. Si el plazo empieza a contar cuando se publique en otro boletín
+  (lo normal: bases en el BOP o el DOGV y extracto en el BOE), queda como **«a punto de abrir»**. Cuando
+  sale el extracto en el BOE, se enlazan las dos publicaciones y se pone la fecha.
+- **Ámbito**: Vega Baja, Diputación de Alicante, Provincia de Alicante, Generalitat Valenciana,
+  Universidades CV, Municipios CV (Valencia y Castellón) y Estado. Las de otras comunidades se descartan.
+- **Afín a tu perfil**: si habla de biología, laboratorio, química, investigación, salud pública, medio
+  ambiente, etc.
+
+**Correo**: solo te avisa de las nuevas de la Vega Baja, la Diputación y las afines (y te recuerda las que
+cierran a 7 y a 2 días). Todo lo demás se ve en el panel. Se cambia en `config.json`, bloque `empleo`.
+La primera ejecución carga los últimos 40 días sin mandar correo para no inundarte.
 
 ## La ficha de desgravaciones
 

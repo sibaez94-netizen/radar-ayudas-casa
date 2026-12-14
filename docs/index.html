@@ -75,6 +75,21 @@
   .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:8px; }
   * { -webkit-tap-highlight-color:transparent; }
   button, .pill { touch-action:manipulation; }
+  .tabs { display:flex; gap:6px; margin:0 0 16px; border-bottom:2px solid var(--line); }
+  .tab { border:0; background:none; padding:9px 14px; font-size:14.5px; font-weight:800; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; }
+  .tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab .n { font-size:11px; background:#ede9fe; color:#6d28d9; border-radius:999px; padding:1px 7px; margin-left:4px; }
+  .card.pendiente { border-left:4px solid #7c3aed; }
+  .state.pendiente { background:#f5f3ff; color:#6d28d9; }
+  .state.cerrada { background:#f1f5f9; color:#64748b; }
+  .card.cerrada { opacity:.65; }
+  .chip.afin { background:#ecfdf5; color:#047857; }
+  .chip.interno { background:#f1f5f9; color:#475569; }
+  .chip.tipo { background:#f5f3ff; color:#6d28d9; }
+  select.sel { border:1px solid var(--line); border-radius:999px; padding:6px 10px; font-size:13px; background:var(--card); color:var(--txt); }
+  label.tg { font-size:13px; display:inline-flex; gap:5px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 11px; cursor:pointer; }
+  .resumen { font-size:12px; color:#475569; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .count { font-size:12.5px; color:var(--muted); margin:4px 0 10px; }
   @media (max-width:640px) {
     .wrap { padding:calc(14px + env(safe-area-inset-top)) 12px calc(36px + env(safe-area-inset-bottom)); }
     h1 { font-size:21px; }
@@ -84,6 +99,8 @@
     .kpi b { font-size:22px; }
     .pill { padding:8px 12px; font-size:13px; }
     .search { min-width:100%; }
+    .bar.scroll { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:4px; scrollbar-width:none; }
+    .bar.scroll .pill { flex:0 0 auto; }
   }
 </style>
 </head>
@@ -98,6 +115,12 @@
     <div class="updated">Última revisión<br><b id="updated">–</b></div>
   </header>
 
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="ayudas">🏡 Ayudas</button>
+    <button class="tab" data-tab="empleo">🏛️ Empleo público<span class="n" id="tab-emp-n"></span></button>
+  </nav>
+
+  <div id="tab-ayudas">
   <div id="warnings"></div>
   <section class="kpis">
     <div class="kpi"><b id="k-abiertas">0</b><span>Abiertas ahora</span></div>
@@ -134,12 +157,46 @@
     <div class="tbl-wrap"><table><thead><tr><th>Convocatoria</th><th>Organismo</th><th>Motivo</th></tr></thead><tbody id="desc"></tbody></table></div>
   </details>
 
+  </div>
+
+  <div id="tab-empleo" hidden>
+    <p class="sub" style="margin-bottom:12px;">Oposiciones, concursos-oposición y bolsas de trabajo publicados en el <b>BOE</b> (sección II.B), el <b>DOGV</b>, el <b>BOP de Alicante</b> y el <b>BOP de Castellón</b>. Se guardan todas las de la Comunitat Valenciana y las del Estado; aquí filtras. El plazo se calcula con la regla del anuncio («20 días hábiles desde el BOE»…) y el calendario de festivos, así que confírmalo en las bases.</p>
+    <section class="kpis">
+      <div class="kpi"><b id="e-abiertas">0</b><span>Plazo abierto</span></div>
+      <div class="kpi"><b id="e-cierran">0</b><span>Cierran en 7 días</span></div>
+      <div class="kpi"><b id="e-pendientes">0</b><span>A punto de abrir</span></div>
+      <div class="kpi"><b id="e-afines">0</b><span>Afines a tu perfil</span></div>
+      <div class="kpi"><b id="e-sinfecha">0</b><span>Plazo por confirmar</span></div>
+    </section>
+    <div class="bar scroll" id="e-estado">
+      <button class="pill on" data-e="vivas">Vivas</button>
+      <button class="pill" data-e="abierta">Abiertas</button>
+      <button class="pill" data-e="cierran">Cierran ≤7 días</button>
+      <button class="pill" data-e="pendiente">A punto de abrir</button>
+      <button class="pill" data-e="sin_fecha">Plazo por confirmar</button>
+      <button class="pill" data-e="todas">Todas (con cerradas)</button>
+    </div>
+    <div class="bar scroll" id="e-ambitos"></div>
+    <div class="bar">
+      <select class="sel" id="e-tipo"><option value="">Todos los tipos</option></select>
+      <select class="sel" id="e-grupo"><option value="">Todos los grupos</option></select>
+      <select class="sel" id="e-fuente"><option value="">Todas las fuentes</option></select>
+      <label class="tg"><input type="checkbox" id="e-libre" checked> Solo acceso libre</label>
+      <label class="tg"><input type="checkbox" id="e-afin"> 🧪 Solo afines</label>
+    </div>
+    <div class="bar"><input class="search" id="e-q" type="search" placeholder="Buscar: biólogo, laboratorio, Orihuela, auxiliar, A1…"></div>
+    <div class="count" id="e-count"></div>
+    <main class="grid" id="e-grid"></main>
+  </div>
+
   <footer>
-    Fuente: <a href="https://www.infosubvenciones.es" target="_blank" rel="noopener">Base de Datos Nacional de Subvenciones</a>.
+    Fuentes: <a href="https://www.boe.es" target="_blank" rel="noopener">BOE</a>, <a href="https://dogv.gva.es" target="_blank" rel="noopener">DOGV</a>, <a href="https://sede.diputacionalicante.es/consultas-bop/" target="_blank" rel="noopener">BOP Alicante</a>, <a href="https://bop.dipcas.es" target="_blank" rel="noopener">BOP Castellón</a> y
+    <a href="https://www.infosubvenciones.es" target="_blank" rel="noopener">Base de Datos Nacional de Subvenciones</a>.
     La información es orientativa: antes de solicitar, lee las bases (requisitos, gastos subvencionables y si la obra puede empezar antes de pedir la ayuda).
   </footer>
 </div>
 <script src="data/ayudas.js"></script>
+<script src="data/empleo.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -237,6 +294,109 @@
     render();
   });
   $('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
+
+  // ------------------------------------------------------------------ Empleo público
+  let EMP = window.__EMPLEO_DATA__ || {items:[], stats:{}};
+  const EF = {estado:'vivas', ambito:'TODOS', tipo:'', grupo:'', fuente:'', libre:true, afin:false, q:''};
+  const EST_EMP = {abierta:'Plazo abierto', pendiente:'A punto de abrir', sin_fecha:'Plazo por confirmar', cerrada:'Cerrada'};
+  const fmt = iso => iso ? iso.slice(8,10) + '/' + iso.slice(5,7) + '/' + iso.slice(0,4) : '';
+
+  function empCard(d) {
+    const isNew = d.first_seen_at && (Date.now() - new Date(d.first_seen_at)) < 36 * 3600 * 1000;
+    const soon = d.estado === 'abierta' && d.dias_para_cierre != null && d.dias_para_cierre <= 7;
+    const otras = (d.otras_publicaciones || []).map(o => `<a href="${esc(o.url)}" target="_blank" rel="noopener">📰 ${esc(o.fuente)} ${fmt(o.fecha)}</a>`).join('');
+    const chips = `<span class="chip tipo">${esc(d.tipo)}</span>`
+      + (d.grupo ? `<span class="chip">Grupo ${esc(d.grupo)}</span>` : '')
+      + (d.plazas ? `<span class="chip">${esc(d.plazas)} plaza${d.plazas > 1 ? 's' : ''}</span>` : '')
+      + (d.afin ? '<span class="chip afin">🧪 Afín a tu perfil</span>' : '')
+      + (d.acceso === 'interno' ? '<span class="chip interno">Solo para personal ya funcionario</span>' : '');
+    return `<article class="card ${esc(d.estado)}">
+      <div class="tag">${esc(d.ambito)} · ${esc(d.fuente)} ${fmt(d.fecha_pub)}${isNew ? '<span class="new">NUEVA</span>' : ''}</div>
+      <a class="title" href="${esc(d.url)}" target="_blank" rel="noopener">${esc((d.titulo || '').slice(0, 300))}</a>
+      <div><span class="state ${esc(d.estado)}">${EST_EMP[d.estado] || d.estado}</span> <span class="${soon ? 'soon' : ''}" style="font-size:12.5px;">${esc(d.plazo)}${soon ? (d.dias_para_cierre === 0 ? ' · ¡último día!' : ` · ¡quedan ${d.dias_para_cierre} días!`) : ''}</span></div>
+      <dl class="kv">
+        <dt>Organismo</dt><dd>${esc(d.organismo || '')}</dd>
+        <dt>Titulación</dt><dd>${esc(d.titulacion || 'ver bases')}${d.titulacion && d.titulacion_deducida ? ' <span style="color:#94a3b8">(según el grupo)</span>' : ''}</dd>
+        ${d.plazo_regla ? `<dt>Regla del plazo</dt><dd>${esc(d.plazo_regla)}</dd>` : ''}
+      </dl>
+      <div class="chips">${chips}</div>
+      ${d.resumen ? `<div class="resumen">${esc(d.resumen)}</div>` : ''}
+      <div class="links"><a href="${esc(d.url)}" target="_blank" rel="noopener">🔎 Anuncio oficial</a>${d.url_pdf && d.url_pdf !== d.url ? `<a href="${esc(d.url_pdf)}" target="_blank" rel="noopener">📄 PDF</a>` : ''}${otras}</div>
+    </article>`;
+  }
+
+  const empPasa = d => {
+    const e = EF.estado;
+    if (e === 'vivas' && d.estado === 'cerrada') return false;
+    if (e === 'cierran' && !(d.estado === 'abierta' && d.dias_para_cierre != null && d.dias_para_cierre <= 7)) return false;
+    if (!['vivas', 'todas', 'cierran'].includes(e) && d.estado !== e) return false;
+    if (EF.ambito !== 'TODOS' && d.ambito !== EF.ambito) return false;
+    if (EF.tipo && d.tipo !== EF.tipo) return false;
+    if (EF.grupo && (d.grupo || 'Sin indicar') !== EF.grupo) return false;
+    if (EF.fuente && d.fuente !== EF.fuente) return false;
+    if (EF.libre && d.acceso === 'interno') return false;
+    if (EF.afin && !d.afin) return false;
+    if (EF.q && !`${d.titulo} ${d.organismo} ${d.ambito} ${d.tipo} ${d.grupo || ''} ${d.titulacion || ''} ${d.resumen || ''}`.toLowerCase().includes(EF.q)) return false;
+    return true;
+  };
+
+  function empRender() {
+    const items = (EMP.items || []).filter(empPasa);
+    $('e-count').textContent = `${items.length} convocatoria${items.length === 1 ? '' : 's'}`;
+    $('e-grid').innerHTML = items.map(empCard).join('') || `<div class="empty">Nada con estos filtros. El radar revisa los boletines cada mañana.</div>`;
+  }
+
+  function empInit() {
+    const st = EMP.stats || {};
+    $('e-abiertas').textContent = st.abiertas || 0;
+    $('e-cierran').textContent = st.cierran_7 || 0;
+    $('e-pendientes').textContent = st.pendientes || 0;
+    $('e-afines').textContent = st.afines || 0;
+    $('e-sinfecha').textContent = st.sin_fecha || 0;
+    $('tab-emp-n').textContent = st.abiertas || '';
+    const items = EMP.items || [];
+    const cuenta = k => items.reduce((m, d) => (m[d[k] || 'Sin indicar'] = (m[d[k] || 'Sin indicar'] || 0) + 1, m), {});
+    const ORDEN_AMB = ['Vega Baja', 'Diputación de Alicante', 'Provincia de Alicante', 'Generalitat Valenciana', 'Universidades CV', 'Municipios CV (Valencia y Castellón)', 'Estado'];
+    const amb = cuenta('ambito');
+    $('e-ambitos').innerHTML = `<button class="pill on" data-a="TODOS">Todos los ámbitos</button>` +
+      ORDEN_AMB.filter(a => amb[a]).concat(Object.keys(amb).filter(a => !ORDEN_AMB.includes(a)))
+        .map(a => `<button class="pill" data-a="${esc(a)}">${esc(a)} (${amb[a]})</button>`).join('');
+    const fill = (id, k, sortFn) => {
+      const c = cuenta(k);
+      $(id).innerHTML = $(id).options[0].outerHTML + Object.keys(c).sort(sortFn).map(v => `<option value="${esc(v)}">${esc(v)} (${c[v]})</option>`).join('');
+    };
+    fill('e-tipo', 'tipo');
+    fill('e-grupo', 'grupo', (a, b) => (a === 'Sin indicar') - (b === 'Sin indicar') || a.localeCompare(b));
+    fill('e-fuente', 'fuente');
+    empRender();
+  }
+
+  $('e-estado').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    EF.estado = b.dataset.e;
+    $('e-estado').querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p === b));
+    empRender();
+  });
+  $('e-ambitos').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    EF.ambito = b.dataset.a;
+    $('e-ambitos').querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p === b));
+    empRender();
+  });
+  [['e-tipo', 'tipo'], ['e-grupo', 'grupo'], ['e-fuente', 'fuente']].forEach(([id, k]) => $(id).addEventListener('change', e => { EF[k] = e.target.value; empRender(); }));
+  $('e-libre').addEventListener('change', e => { EF.libre = e.target.checked; empRender(); });
+  $('e-afin').addEventListener('change', e => { EF.afin = e.target.checked; empRender(); });
+  $('e-q').addEventListener('input', e => { EF.q = e.target.value.trim().toLowerCase(); empRender(); });
+
+  function showTab(t) {
+    $('tab-ayudas').hidden = t !== 'ayudas';
+    $('tab-empleo').hidden = t !== 'empleo';
+    $('tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+  showTab(location.hash === '#empleo' ? 'empleo' : 'ayudas');
+  fetch('data/empleo.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j) EMP = j; empInit(); }).catch(() => empInit());
 
   fetch('data/ayudas.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j) DATA = j; init(); }).catch(() => init());
 })();

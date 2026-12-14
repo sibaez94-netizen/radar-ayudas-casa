@@ -83,8 +83,10 @@ class AidNotifier:
         nuevas: List[Dict[str, Any]],
         avisos: List[Dict[str, Any]],
         errores: List[str],
+        empleo: Optional[Dict[str, Any]] = None,
     ) -> str:
         today = datetime.date.today().strftime("%d/%m/%Y")
+        empleo_html = self.empleo_html(empleo or {})
         st = payload.get("stats", {})
         err_html = "".join(
             f'<p style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;padding:8px 12px;border-radius:8px;font-size:13px;">⚠️ {html.escape(e)}</p>'
@@ -124,6 +126,7 @@ class AidNotifier:
     {btn}
     {ai_comment_html}
     {err_html}
+    {empleo_html}
     {f'<h2 style="font-size:17px;border-bottom:2px solid #d97706;padding-bottom:6px;">⏰ Cierran pronto</h2>{avisos_html}' if avisos else ''}
     <h2 style="font-size:17px;border-bottom:2px solid #0369a1;padding-bottom:6px;">🆕 Ayudas nuevas para ti</h2>
     {nuevas_html}
@@ -137,6 +140,40 @@ class AidNotifier:
     <p style="font-size:11.5px;color:#64748b;margin-top:14px;">Fuente: Base de Datos Nacional de Subvenciones (infosubvenciones.es). Antes de solicitar, lee las bases: requisitos, gastos subvencionables y si la obra puede empezar antes de pedir la ayuda.</p>
   </div>
 </body></html>"""
+
+    def empleo_card(self, d: Dict[str, Any], aviso: Optional[str] = None) -> str:
+        dias = d.get("dias_para_cierre")
+        urg = f' <span style="color:#b91c1c;font-weight:700;">· {"¡último día!" if dias == 0 else f"¡quedan {dias} días!"}</span>' if d.get("estado") == "abierta" and isinstance(dias, int) and dias <= 7 else ""
+        aviso_html = f'<div style="background:#fef3c7;color:#92400e;padding:6px 10px;border-radius:6px;font-size:12.5px;font-weight:700;margin-bottom:6px;">⏰ {html.escape(aviso)}</div>' if aviso else ""
+        grupo = d.get("grupo") or "grupo no indicado"
+        plazas = f" · {d['plazas']} plaza(s)" if d.get("plazas") else ""
+        afin = ' · <b style="color:#0e7490;">🧪 afín a tu perfil</b>' if d.get("afin") else ""
+        return f"""
+        <div style="border:1px solid #cbd5e1;border-left:4px solid #7c3aed;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#ffffff;">
+          {aviso_html}
+          <div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700;">{html.escape(d.get('ambito', ''))} · {html.escape(d.get('fuente', ''))} {html.escape(d.get('fecha_pub', '')[8:10] + '/' + d.get('fecha_pub', '')[5:7])}</div>
+          <div style="font-size:14.5px;font-weight:800;margin-top:4px;"><a href="{html.escape(d.get('url') or '#')}" style="color:#0f172a;text-decoration:none;">{html.escape((d.get('titulo') or '')[:260])}</a></div>
+          <div style="font-size:13px;color:#334155;margin-top:5px;">
+            <b>{html.escape(d.get('tipo', ''))}</b> · {html.escape(grupo)}{plazas}{afin}<br>
+            <b>Plazo:</b> {html.escape(d.get('plazo', ''))}{urg}<br>
+            <b>Organismo:</b> {html.escape(d.get('organismo') or '')}
+          </div>
+        </div>"""
+
+    def empleo_html(self, empleo: Dict[str, Any]) -> str:
+        nuevas, avisos, st = empleo.get("nuevas") or [], empleo.get("avisos") or [], empleo.get("stats") or {}
+        if not nuevas and not avisos:
+            return ""
+        partes = []
+        if avisos:
+            partes.append("".join(self.empleo_card(d, aviso=f"Cierra en {d['dias_para_cierre']} día(s)") for d in avisos))
+        partes.append("".join(self.empleo_card(d) for d in nuevas))
+        return (
+            '<h2 style="font-size:17px;border-bottom:2px solid #7c3aed;padding-bottom:6px;margin-top:22px;">🏛️ Empleo público</h2>'
+            f'<p style="font-size:12.5px;color:#475569;margin:0 0 8px;">Solo te mando las de la Vega Baja, la Diputación y las afines a tu perfil. '
+            f'En el panel hay {st.get("abiertas", 0)} abiertas y {st.get("pendientes", 0)} a punto de abrir en toda la Comunitat y el Estado.</p>'
+            + "".join(partes)
+        )
 
     def render_ai_comment_html(
         self,
@@ -190,14 +227,17 @@ class AidNotifier:
         avisos: List[Dict[str, Any]],
         errores: List[str],
         preview_path: str,
+        empleo: Optional[Dict[str, Any]] = None,
     ) -> bool:
-        body = self.build_html(payload, nuevas, avisos, errores)
+        empleo = empleo or {}
+        emp_nuevas, emp_avisos = empleo.get("nuevas") or [], empleo.get("avisos") or []
+        body = self.build_html(payload, nuevas, avisos, errores, empleo)
         os.makedirs(os.path.dirname(preview_path), exist_ok=True)
         with open(preview_path, "w", encoding="utf-8") as f:
             f.write(body)
 
         email_cfg = self.config.get("email") or {}
-        if email_cfg.get("enviar_solo_si_hay_novedades", True) and not nuevas and not avisos and not errores:
+        if email_cfg.get("enviar_solo_si_hay_novedades", True) and not nuevas and not avisos and not errores and not emp_nuevas and not emp_avisos:
             print("[Email] Sin novedades ni cierres próximos: hoy no se envía correo.")
             return False
         if (os.environ.get("NO_ENVIAR_EMAIL") or "").strip() in ("1", "true", "si", "sí"):
@@ -212,6 +252,10 @@ class AidNotifier:
             partes.append(f"{len(nuevas)} ayuda(s) nueva(s)")
         if avisos:
             partes.append(f"{len(avisos)} cierra(n) pronto")
+        if emp_nuevas:
+            partes.append(f"{len(emp_nuevas)} convocatoria(s) de empleo")
+        if emp_avisos:
+            partes.append(f"{len(emp_avisos)} oposición(es) cierra(n) pronto")
         if errores and not partes:
             partes.append("aviso del radar")
         subject = f"{email_cfg.get('asunto', '[Radar Ayudas]')} {datetime.date.today().strftime('%d/%m/%Y')} · " + " · ".join(partes)

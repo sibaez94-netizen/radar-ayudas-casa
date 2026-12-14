@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+from src import empleo as Empleo
 from src.analyzer import AidAnalyzer
 from src.bdns_client import BdnsClient
 from src.notifier import AidNotifier
@@ -148,6 +149,18 @@ def run(skip_network: bool = False) -> Dict[str, Any]:
             storage.save(num, detail, analyzer.analyze(detail, sin_ficha=sin_ficha), fetched_now=False)
     analyses = storage.all_analyses()
 
+    # ------------------------------------------- 2b. Empleo público (BOE, DOGV, BOP)
+    print("[2b] Revisando convocatorias de empleo público (BOE II.B, DOGV, BOP Alicante y Castellón)...")
+    try:
+        emp = Empleo.run(config, storage.db_path, skip_network=skip_network)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[WARN] Empleo público fallido: {exc}")
+        emp = {"items": [], "nuevas": [], "avisos": [], "errores": [f"No se pudo revisar el empleo público: {exc}"], "barrido": {}}
+    errores.extend(emp["errores"])
+    emp_payload = Empleo.export(emp["items"], emp["barrido"], storage.docs_data_dir, int((config.get("empleo") or {}).get("ventana_panel_dias", 120)))
+    print(f"      Empleo: {emp_payload['stats']['abiertas']} abiertas, {emp_payload['stats']['pendientes']} pendientes de abrir, "
+          f"{len(emp['nuevas'])} nuevas para el correo, {emp['barrido'].get('peticiones', 0)} peticiones.")
+
     # ------------------------------------------------ 3. Panel y 4. Correo
     print("[3/4] Actualizando el panel...")
     meta = {
@@ -175,7 +188,8 @@ def run(skip_network: bool = False) -> Dict[str, Any]:
     )
 
     print("[4/4] Preparando el correo...")
-    AidNotifier(config).send(payload, nuevas, avisos, errores, preview_path=os.path.join(base, "docs", "last_email_preview.html"))
+    AidNotifier(config).send(payload, nuevas, avisos, errores, preview_path=os.path.join(base, "docs", "last_email_preview.html"),
+                             empleo={"nuevas": emp["nuevas"], "avisos": emp["avisos"], "stats": emp_payload["stats"]})
     st = payload["stats"]
     print(
         f"[OK] {st['relevantes']} ayudas para ti ({st['abiertas']} abiertas, {st['proximas']} próximas, "
